@@ -1,0 +1,3 @@
+# Contributing
+
+Start with a focused issue describing the invariant or user need. Keep changes small and include a regression test for changed behavior. Do not add badges, benchmarks or provider guarantees without reproducible evidence.
