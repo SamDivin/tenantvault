@@ -5,3 +5,6 @@ Start with a focused issue describing the invariant or user need. Keep changes s
 ```sh
 npm ci
 npm run typecheck
+npm test
+npm run build
+```
