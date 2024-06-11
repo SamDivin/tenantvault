@@ -1381,3 +1381,464 @@ body {
 .policy-line {
   display: flex;
   align-items: start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.policy-line b {
+  text-align: right;
+  max-width: 60%;
+  font-size: 12px;
+  font-weight: 550;
+}
+.policy-line code {
+  font-size: 10px;
+  text-align: right;
+  max-width: 60%;
+}
+.pledge-amount {
+  display: block;
+  font-size: 35px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  margin-top: 20px;
+}
+.pledge-amount small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.case-end {
+  text-align: right;
+  min-width: 90px;
+}
+.case-end b {
+  font-size: 13px;
+}
+.case-end .pill {
+  display: inline-block;
+  margin-top: 8px;
+}
+.case-title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 28px 0;
+}
+.case-title h3 {
+  margin: 0 0 10px;
+  font-size: 19px;
+}
+.case-title p {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 300px;
+  margin-bottom: 0;
+}
+.case-title strong {
+  font-size: 31px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  white-space: nowrap;
+}
+.case-title small {
+  font-size: 10px;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.rule-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.rule-card {
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 14px;
+  min-width: 0;
+}
+.rule-card.fail {
+  background: #f5ece2;
+}
+.rule-card > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  background: #ffffffa0;
+  color: var(--accent);
+  margin-bottom: 16px;
+}
+.rule-card b {
+  display: block;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+.rule-card strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -0.5px;
+  margin: 12px 0;
+}
+.rule-card small {
+  display: block;
+  font-size: 8px;
+  color: var(--muted);
+}
+.guarantor-line {
+  display: flex;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  font-size: 11px;
+}
+.guarantor-line small {
+  display: block;
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin: 25px 0;
+}
+.tally > div {
+  padding: 20px;
+  background: var(--wash);
+  border-radius: 18px;
+}
+.tally strong {
+  display: block;
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.tally strong small {
+  font-size: 14px;
+}
+.tally span {
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.vote-line {
+  display: flex;
+  gap: 18px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.vote-line b {
+  font-size: 12px;
+}
+.vote-line p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+.vote-line .pill {
+  flex-shrink: 0;
+}
+.json-details summary {
+  font-size: 10px;
+  color: var(--accent);
+  margin-top: 20px;
+}
+.json-details pre {
+  max-height: 500px;
+  overflow: auto;
+}
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+}
+.product-card {
+  border: 1px solid var(--line);
+  background: #fff;
+  text-align: left;
+  padding: 8px;
+  border-radius: 23px;
+  color: var(--ink);
+  min-width: 0;
+}
+.product-card.active {
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 2px var(--wash);
+}
+.product-art {
+  height: 165px;
+  background: #f0ece3;
+  border-radius: 17px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.product-art svg {
+  width: 155px;
+  max-width: 90%;
+  height: 135px;
+}
+.product-art > span {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  font-size: 7px;
+  letter-spacing: 1px;
+  color: #877d6e;
+}
+.art-linen {
+  background: #e6e9e3;
+}
+.art-cup {
+  background: #ede8df;
+}
+.art-lamp {
+  background: #ede5d7;
+}
+.product-info {
+  padding: 16px 10px 10px;
+}
+.product-info .pill {
+  font-size: 7px;
+}
+.product-info h3 {
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 14px 0;
+}
+.product-info strong {
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+}
+.product-info strong small {
+  font-size: 8px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.product-info p {
+  font-size: 9px;
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+.dark-label {
+  display: block;
+  font-size: 10px;
+  color: #e3ebefb0;
+  margin-top: 24px;
+}
+.dark-label select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 10px;
+  color: white;
+  background: #ffffff18;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  padding: 13px 8px;
+  margin-top: 12px;
+}
+.dark-label select option {
+  color: var(--ink);
+  background: white;
+}
+.cache-card {
+  background: #f5f8f8 !important;
+}
+.cache-card > code {
+  display: block;
+  background: var(--wash);
+  border-radius: 16px;
+  padding: 20px;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  margin: 20px 0;
+}
+.cache-card h2 {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 28px;
+}
+.price-box {
+  background: var(--wash);
+  padding: 22px;
+  border-radius: 22px;
+  margin: 25px 0;
+}
+.price-box small {
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.price-box strong {
+  display: block;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  margin-top: 14px;
+}
+.boundary-result {
+  padding: 28px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  border-radius: 22px;
+  margin-top: 25px;
+}
+.boundary-result strong {
+  display: block;
+  font-size: 60px;
+  font-weight: 500;
+  letter-spacing: -3px;
+  margin: 15px 0;
+}
+.boundary-result b,
+.boundary-result small {
+  display: block;
+  margin-top: 12px;
+}
+.boundary-result b {
+  font-size: 12px;
+}
+.boundary-result small {
+  font-size: 10px;
+}
+.boundary-result.blocked {
+  background: #e8f0e9;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 25px 0;
+}
+@media (max-width: 550px) {
+  .case-title {
+    display: block;
+  }
+  .case-title strong {
+    display: block;
+    font-size: 30px;
+    margin-top: 18px;
+  }
+  .rule-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rule-card {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 8px 10px;
+    padding: 17px;
+  }
+  .rule-card > span {
+    grid-row: 1/4;
+    margin: 0;
+  }
+  .rule-card b {
+    font-size: 11px;
+  }
+  .rule-card strong {
+    margin: 0;
+    font-size: 21px;
+  }
+  .rule-card small {
+    grid-column: 2;
+    font-size: 9px;
+  }
+  .tally {
+    gap: 10px;
+  }
+  .tally > div {
+    padding: 17px 12px;
+  }
+  .tally strong {
+    font-size: 30px;
+  }
+  .tally strong small {
+    font-size: 10px;
+  }
+  .tally span {
+    font-size: 7px;
+  }
+  .case-end {
+    min-width: 80px;
+  }
+  .case-end b {
+    font-size: 11px;
+  }
+  .journal-tile .case-end .pill {
+    font-size: 7px;
+  }
+  .policy-line {
+    gap: 12px;
+    font-size: 10px;
+  }
+  .policy-line b {
+    font-size: 10px;
+  }
+  .policy-line code {
+    font-size: 9px;
+  }
+  .product-grid {
+    gap: 12px;
+  }
+  .product-art {
+    height: 135px;
+  }
+  .product-art svg {
+    height: 110px;
+    max-width: 98%;
+  }
+  .product-info {
+    padding: 12px 4px 8px;
+  }
+  .product-info h3 {
+    font-size: 12px;
+  }
+  .product-info strong {
+    font-size: 21px;
+  }
+  .product-card {
+    border-radius: 20px;
+    padding: 6px;
+  }
+  .product-art > span {
+    font-size: 6px;
+    left: 8px;
+  }
+  .product-info .pill {
+    font-size: 6px;
+    padding: 4px 6px;
+  }
+  .cache-card > code {
+    font-size: 9px;
+    padding: 17px;
+  }
+  .boundary-result {
+    padding: 23px;
+  }
+}
+
+:root {
+  --deep: #294650;
+  --accent: #66838a;
+  --wash: #eaf0ef;
+  --warm: #eee6db;
+}
+body {
+  background:
+    radial-gradient(ellipse 65% 450px at 12% 0, #dce9e7, transparent),
+    radial-gradient(ellipse 50% 350px at 100% 0, #eee8e1, transparent), #f5f6f3;
+}
