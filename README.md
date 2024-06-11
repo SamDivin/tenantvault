@@ -58,3 +58,23 @@ The no-infrastructure preview uses labelled PGlite restricted-role execution and
 
 ## PostgreSQL: separate migration and runtime credentials
 
+```sh
+export DATABASE_URL='postgresql://tenant_app:app-secret@localhost:5432/tenantvault'
+MIGRATION_DATABASE_URL='postgresql://migration_owner:owner-secret@localhost:5432/tenantvault' npm run migrate
+# Do not pass the migration URL to the API process.
+REDIS_URL=redis://localhost:6379 DEMO_AUTH_ENABLED=true NODE_ENV=production npm start
+```
+
+Use URL-encoded secrets and a dedicated database. Existing role passwords are not silently rotated. [Operations and deployment](docs/OPERATIONS.md).
+
+## Threat model
+
+RLS protects ordinary authenticated request scope and missing filters. It does **not** protect against a hostile database owner/superuser or a compromised runtime credential capable of forging application context. The trusted server supplies actor identity. Business write roles are enforced by the API; SQL policies enforce tenant membership/scope. Redis contents are scoped, not cryptographically authenticated; Redis must remain private. [Architecture and boundaries](docs/ARCHITECTURE.md).
+
+---
+
+## Project context
+
+Part of my systems-engineering portfolio, built around the Engineering Progression curriculum. The 2024-06 label is a retrospective curriculum position, not a claim of contemporaneous development. [History provenance](docs/HISTORY_PROVENANCE.md).
+
+**Repository status:** verified local implementation; planned public repository under personal account `SamDivin`. Remote publication is pending authentication. No CI success badge, user adoption, production uptime or external-provider certification is claimed. Deployment gates and unexecuted checks are documented in the linked operations guide.
