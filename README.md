@@ -38,3 +38,23 @@ flowchart LR
 | Executed check | Result |
 |---|---|
 | Adversarial integration suite | **9 cases on PGlite + 9 on PostgreSQL 17.12** |
+| Real runtime identity | **Separate restricted LOGIN; owner API startup rejected** |
+| Cache backend | **Actual Redis 8.0.2 tested** |
+| Pooled request interleaving | **36 allowed/forbidden requests; no scoped-row leakage** |
+| Browser cross-store request | **Valid Store A session → Store B: HTTP 403, zero product rows** |
+
+The tests also attempt RLS disable/TRUNCATE, cross-tenant INSERT/UPDATE, composite-FK misuse, same-ID cache collisions and context rollback. [Executed evidence](docs/TEST_EVIDENCE.md).
+
+## Run the interactive demo
+
+```sh
+npm ci
+npm run build
+npm start
+# http://localhost:4030/apps/tenantvault/
+```
+
+The no-infrastructure preview uses labelled PGlite restricted-role execution and a memory cache. Sign in as `sam` (Kivu owner), `ines` (Nyungwe owner), or `eric` (read-only access to both), with `demo-progress2023`. The PostgreSQL/Redis test run is separate; the preview is not represented as the deployment boundary.
+
+## PostgreSQL: separate migration and runtime credentials
+
