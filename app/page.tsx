@@ -479,3 +479,164 @@ export default function Page() {
                 <h2>
                   Shared speed.
                   <br />
+                  Never shared inventory.
+                </h2>
+                <p className="muted">
+                  A product change advances this tenant’s database revision.
+                  Cache lookups include both tenant and revision; a stale key
+                  cannot substitute for the latest committed catalog.
+                </p>
+                <code>{data.cache.key}</code>
+                <div className="chips">
+                  <span className="pill">Tenant {tenantId}</span>
+                  <span className="pill">Version {data.cache.version}</span>
+                  <span className="pill">
+                    {data.cache.hit ? "Cache hit" : "Database read"}
+                  </span>
+                </div>
+              </section>
+            </main>
+            <aside>
+              {product ? (
+                <>
+                  <section className="card">
+                    <span className="eyebrow">
+                      {data.role === "VIEWER"
+                        ? "READ-ONLY PRODUCT VIEW"
+                        : "THE STORE DESK"}
+                    </span>
+                    <h2>{product.name}</h2>
+                    <p className="muted">
+                      Product ID “{product.id}” belongs to tenant “{tenantId}”.
+                      The same ID in another store is a different row.
+                    </p>
+                    <div className="price-box">
+                      <small>SERVER PRICE / RWF</small>
+                      <strong>{money(product.price_rwf)}</strong>
+                    </div>
+                    {data.role !== "VIEWER" ? (
+                      <>
+                        <label className="field">
+                          Order quantity
+                          <input
+                            type="number"
+                            min="1"
+                            max="100"
+                            value={quantity}
+                            onChange={(e) => setQuantity(e.target.value)}
+                          />
+                        </label>
+                        <button
+                          className="cta"
+                          disabled={s.busy || product.stock < 1}
+                          onClick={() => void s.action(order)}
+                        >
+                          Record store order <span className="circle">↗</span>
+                        </button>
+                        <p className="fine">
+                          Server-priced. Atomic stock change. No payment or
+                          physical fulfillment.
+                        </p>
+                      </>
+                    ) : (
+                      <p className="fine">
+                        Your viewer role cannot create orders or change products
+                        in either store.
+                      </p>
+                    )}
+                  </section>
+                  {data.role === "OWNER" && (
+                    <section className="card warm space">
+                      <span className="eyebrow">
+                        OWNER CONTROLS / REVISION {product.revision}
+                      </span>
+                      <h2>Make a local change.</h2>
+                      <label className="field">
+                        Product name
+                        <input
+                          value={name}
+                          maxLength={120}
+                          onChange={(e) => setName(e.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        Price · RWF
+                        <input
+                          type="number"
+                          min="1"
+                          max="1000000000"
+                          value={price}
+                          onChange={(e) => setPrice(e.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        Available stock
+                        <input
+                          type="number"
+                          min="0"
+                          max="1000000"
+                          value={stock}
+                          onChange={(e) => setStock(e.target.value)}
+                        />
+                      </label>
+                      <button
+                        className="cta"
+                        disabled={s.busy}
+                        onClick={() =>
+                          void s.action(async () => {
+                            await s.api(
+                              "products/" + product.id,
+                              {
+                                name,
+                                priceRwf: Number(price),
+                                stock: Number(stock),
+                                expectedRevision: product.revision,
+                              },
+                              "PATCH",
+                              { "X-Tenant-Id": tenantId },
+                            );
+                            await load();
+                            s.setMessage(
+                              "Product updated inside this tenant. Catalog cache revision advanced.",
+                            );
+                          })
+                        }
+                      >
+                        Save this tenant’s product{" "}
+                        <span className="circle">✓</span>
+                      </button>
+                    </section>
+                  )}
+                </>
+              ) : null}
+              <section className="card space">
+                <span className="eyebrow">HONEST PREVIEW MODE</span>
+                <h2>
+                  Actual policies.
+                  <br />
+                  Clear boundaries.
+                </h2>
+                <p className="muted">
+                  The portable preview switches to a restricted role inside each
+                  transaction. A separate real PostgreSQL LOGIN and actual Redis
+                  were verified in the test suite.
+                </p>
+                <small>
+                  Runtime startup refuses elevated roles or missing forced RLS.
+                  Owner migrations run separately.
+                </small>
+              </section>
+            </aside>
+          </div>
+          <footer className="footer">
+            <span>TENANT / ONE PLATFORM. SEPARATE WORLDS.</span>
+            <span>30 / 48 · NEST + POSTGRESQL RLS + REDIS</span>
+            <span>DEMO STORES · NO REAL CUSTOMER DATA</span>
+          </footer>
+        </>
+      ) : (
+        <div className="empty">Opening your authorized store…</div>
+      )}
+    </div>
+  );
+}
