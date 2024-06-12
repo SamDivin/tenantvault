@@ -9,3 +9,15 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U progression -d tenantvault"]
       interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:8.0
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: .
