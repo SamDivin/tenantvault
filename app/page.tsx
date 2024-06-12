@@ -319,3 +319,163 @@ export default function Page() {
                         <span>{label}</span>
                         <code>{value}</code>
                       </div>
+                    ))}
+                    <p className="fine">
+                      A privileged DB owner can alter the schema. A compromised
+                      app connection can set context variables; this is tenant
+                      isolation for authenticated requests, not a hostile-owner
+                      or compromised-credential guarantee.
+                    </p>
+                  </section>
+                </>
+              ) : tab === "Orders" ? (
+                <section className="card">
+                  <div className="card-head">
+                    <div>
+                      <span className="eyebrow">
+                        ONLY THIS STORE’S MOVEMENTS
+                      </span>
+                      <h2>A separate paper trail.</h2>
+                    </div>
+                    <button
+                      className="chip"
+                      onClick={() => void s.action(() => load())}
+                    >
+                      Refresh ↻
+                    </button>
+                  </div>
+                  {data.orders.length ? (
+                    data.orders.map((o: any) => (
+                      <article className="entry" key={o.id}>
+                        <div className="row">
+                          <strong>{money(o.total_rwf)} RWF</strong>
+                          <span className="pill ok">RECORDED</span>
+                        </div>
+                        <code>{o.id}</code>
+                        <p className="muted">
+                          {o.actor_id} ·{" "}
+                          {new Date(o.created_at).toLocaleString("en-GB")}
+                        </p>
+                      </article>
+                    ))
+                  ) : (
+                    <div className="empty">
+                      <span>◌</span>
+                      <h3>No orders in this store yet.</h3>
+                      <p>
+                        Another tenant’s orders never fill this empty state.
+                      </p>
+                    </div>
+                  )}
+                </section>
+              ) : (
+                <section className="card">
+                  <div className="card-head">
+                    <div>
+                      <span className="eyebrow">THE LOCAL COLLECTION</span>
+                      <h2>Belongs here. Stays here.</h2>
+                    </div>
+                    <button
+                      className="chip"
+                      onClick={() => void s.action(() => load())}
+                    >
+                      Refresh ↻
+                    </button>
+                  </div>
+                  <div className="product-grid">
+                    {data.products.map((p: any, i: number) => (
+                      <button
+                        className={
+                          "product-card " +
+                          (product?.id === p.id ? "active" : "")
+                        }
+                        key={p.id}
+                        onClick={() => setSelected(p.id)}
+                      >
+                        <div
+                          className={"product-art art-" + p.id}
+                          aria-hidden="true"
+                        >
+                          {p.id === "basket" ? (
+                            <svg viewBox="0 0 150 120">
+                              <path d="M33 50h84l-12 53H45z" fill="#b99a72" />
+                              <path
+                                d="M48 50q27-65 54 0M42 64h67m-64 13h61m-59 13h56M59 54v44m15-44v46m16-46v44"
+                                stroke="#e4d2b6"
+                                strokeWidth="3"
+                                fill="none"
+                              />
+                            </svg>
+                          ) : p.id === "linen" ? (
+                            <svg viewBox="0 0 150 120">
+                              <path
+                                d="m30 35 78-8 13 65-77 8z"
+                                fill="#c4b8a0"
+                              />
+                              <path
+                                d="m40 43 62-6 9 46-63 8z"
+                                stroke="#e6decc"
+                                strokeWidth="2"
+                                fill="none"
+                              />
+                              <path
+                                d="m48 46 8 40m3-42 8 40m3-41 8 40m3-41 8 40m3-41 8 40"
+                                stroke="#b2a48a"
+                              />
+                            </svg>
+                          ) : p.id === "lamp" ? (
+                            <svg viewBox="0 0 150 120">
+                              <path d="m55 30-25 50h90L95 30z" fill="#c6b386" />
+                              <path
+                                d="M75 80v25m-20 0h40"
+                                stroke="#95846b"
+                                strokeWidth="4"
+                              />
+                            </svg>
+                          ) : (
+                            <svg viewBox="0 0 150 120">
+                              <path
+                                d="M40 40h60v40q-30 33-60 0z"
+                                fill="#a5b2ac"
+                              />
+                              <path
+                                d="M100 48q40-2 11 32h-11"
+                                stroke="#a5b2ac"
+                                strokeWidth="10"
+                                fill="none"
+                              />
+                              <ellipse
+                                cx="70"
+                                cy="40"
+                                rx="30"
+                                ry="8"
+                                fill="#ced6d0"
+                              />
+                            </svg>
+                          )}
+                          <span>
+                            0{i + 1} / {tenantId.toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="product-info">
+                          <span className="pill">{p.stock} IN STOCK</span>
+                          <h3>{p.name}</h3>
+                          <strong>
+                            {money(p.price_rwf)} <small>RWF</small>
+                          </strong>
+                          <p>
+                            rev {p.revision} · {p.id}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              <section className="card cache-card">
+                <span className="eyebrow">
+                  CACHE ISOLATION / REVISION-BOUND
+                </span>
+                <h2>
+                  Shared speed.
+                  <br />
