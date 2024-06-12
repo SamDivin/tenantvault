@@ -21,3 +21,15 @@ services:
       retries: 20
   migrate:
     build: .
+    command: ["npm", "run", "migrate"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://progression:${DB_PASSWORD}@database:5432/tenantvault
+      DATABASE_URL: postgresql://tenant_app:${APP_DB_PASSWORD:?Set distinct APP_DB_PASSWORD hex secret}@database:5432/tenantvault
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD}
+    depends_on:
+      database:
+        condition: service_healthy
+  app:
+    build: .
+    ports: ["4030:4030"]
+    environment:
