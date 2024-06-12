@@ -33,3 +33,15 @@ services:
     build: .
     ports: ["4030:4030"]
     environment:
+      DATABASE_URL: postgresql://tenant_app:${APP_DB_PASSWORD}@database:5432/tenantvault
+      REDIS_URL: redis://redis:6379
+      REDIS_NAMESPACE: tenantvault-compose-v1
+      DEMO_AUTH_ENABLED: 'true'
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+volumes:
+  database:
