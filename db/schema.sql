@@ -18,3 +18,10 @@ DROP POLICY IF EXISTS actor_memberships ON memberships;CREATE POLICY actor_membe
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS member_tenants ON tenants;CREATE POLICY member_tenants ON tenants FOR SELECT USING(EXISTS(SELECT 1 FROM memberships m WHERE m.tenant_id=tenants.id));
 DO $$ DECLARE tab TEXT;BEGIN
+ FOREACH tab IN ARRAY ARRAY['tenant_revisions','products','orders','order_lines','tenant_events'] LOOP
+  EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',tab);
+  EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY',tab);
+  EXECUTE format('DROP POLICY IF EXISTS tenant_scope ON %I',tab);
+  EXECUTE format('CREATE POLICY tenant_scope ON %I USING (tenant_id=current_setting(''app.tenant_id'',true) AND EXISTS(SELECT 1 FROM memberships m WHERE m.tenant_id=%I.tenant_id)) WITH CHECK (tenant_id=current_setting(''app.tenant_id'',true) AND EXISTS(SELECT 1 FROM memberships m WHERE m.tenant_id=%I.tenant_id))',tab,tab,tab);
+ END LOOP;
+END $$;
