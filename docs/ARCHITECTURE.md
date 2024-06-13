@@ -7,3 +7,8 @@
 - Redis catalog keys include dataset namespace, tenant and database revision. Product changes transactionally advance the tenant revision; subsequent catalog reads use that version. Cached envelopes and row tenant IDs are validated before replay. The 60-second cache is an optimization, not a replacement for authorization or RLS.
 - Portable preview uses an explicit SET LOCAL ROLE wrapper on PGlite and a labelled memory cache. A separately executed real PostgreSQL LOGIN plus Redis 8.0.2 run validates the actual deployment boundary—not only an owner-run trigger demo.
 - Adversarial tests use valid Store A/B tokens, forged tenant headers/body IDs, missing context, omitted-WHERE raw SQL, denied RLS disable/TRUNCATE, composite FK misuse, same-ID cache collisions, rollback cleanup, 36 interleaved pooled requests, and inventory races. Cross-tenant requests return no product/order evidence.
+
+## Layers and deployment
+
+Next static export → actual Nest controller → authenticated principal → strict Zod → bound SQL in a transaction → database invariants → atomic commit. PostgreSQL SERIALIZABLE callbacks retry 40001/40P01 at most five times after the initial attempt; portable PGlite serializes callbacks. Unexpected errors fail closed and return generic 500s rather than SQL internals.
+
