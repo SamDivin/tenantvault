@@ -11,3 +11,10 @@ CREATE OR REPLACE FUNCTION tenant_identity_guard() RETURNS TRIGGER LANGUAGE plpg
 DROP TRIGGER IF EXISTS product_identity ON products;CREATE TRIGGER product_identity BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION tenant_identity_guard();
 CREATE OR REPLACE FUNCTION tenant_immutable() RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'TENANT_EVIDENCE_IMMUTABLE';END $$;
 DROP TRIGGER IF EXISTS order_frozen ON orders;CREATE TRIGGER order_frozen BEFORE UPDATE OR DELETE ON orders FOR EACH ROW EXECUTE FUNCTION tenant_immutable();
+DROP TRIGGER IF EXISTS order_line_frozen ON order_lines;CREATE TRIGGER order_line_frozen BEFORE UPDATE OR DELETE ON order_lines FOR EACH ROW EXECUTE FUNCTION tenant_immutable();
+DROP TRIGGER IF EXISTS event_frozen ON tenant_events;CREATE TRIGGER event_frozen BEFORE UPDATE OR DELETE ON tenant_events FOR EACH ROW EXECUTE FUNCTION tenant_immutable();
+ALTER TABLE memberships ENABLE ROW LEVEL SECURITY;ALTER TABLE memberships FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS actor_memberships ON memberships;CREATE POLICY actor_memberships ON memberships FOR SELECT USING(user_id=current_setting('app.actor_id',true));
+ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS member_tenants ON tenants;CREATE POLICY member_tenants ON tenants FOR SELECT USING(EXISTS(SELECT 1 FROM memberships m WHERE m.tenant_id=tenants.id));
+DO $$ DECLARE tab TEXT;BEGIN
