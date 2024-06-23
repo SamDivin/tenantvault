@@ -34,3 +34,21 @@ try {
   try {
     await bootstrapDatabase(owner, role);
   } finally {
+    await owner.close();
+  }
+  // Prove startup refuses the actual owner before running through the restricted LOGIN.
+  const previous = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = ownerUrl.toString();
+  try {
+    const { createService } = await import("../src/server/service.js");
+    let denied = false;
+    try {
+      const unsafe = await createService();
+      await unsafe.dispose();
+    } catch (e) {
+      if (String(e).includes("TENANT_RUNTIME_ROLE_MUST_BE_RESTRICTED"))
+        denied = true;
+      else throw e;
+    }
+    if (!denied) throw Error("Owner runtime was not refused");
+    console.log("PASS: actual owner/superuser application startup is refused");
