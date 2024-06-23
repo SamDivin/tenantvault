@@ -28,3 +28,13 @@ try {
       "SELECT rolsuper,rolcreatedb,rolcreaterole FROM pg_roles WHERE rolname=$1",
       [role],
     )
+  ).rows[0];
+  if (check.rolsuper || check.rolcreatedb || check.rolcreaterole)
+    throw Error("Refusing a privileged application role");
+  await bootstrapDatabase(owner, role);
+  console.log(
+    "Tenant RLS schema and restricted-role grants provisioned. Run the API without MIGRATION_DATABASE_URL.",
+  );
+} finally {
+  await owner.close();
+}
