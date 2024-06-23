@@ -18,3 +18,23 @@ Next.js 16.4.6 / NestJS 11.2.12 / PostgreSQL 17.12 / Redis 8.0.2. Historical mon
 
 Node 20.19+ (Node 22 recommended).
 
+```sh
+npm ci
+npm run build
+npm start
+# http://localhost:4030/apps/tenantvault/
+```
+
+The service binds `0.0.0.0` on PORT or 4030. Browser resources and API paths are same-origin/subpath-aware. Rebuild the static export and restart after web changes; CSP hashes are derived from the matching exported HTML.
+
+Without DATABASE_URL the service uses in-memory PGlite. DATABASE_PATH may point to a writable portable database. The aggregate Workbench keeps at most two heavy DB demos; eviction resets portable data/sessions. That policy is not durable hosting.
+
+## PostgreSQL and Redis — separate owner/runtime credentials
+
+The API deliberately rejects a database-owner or elevated connection. Create a dedicated empty database and provision through the owner-only migration command:
+
+```sh
+export DATABASE_URL='postgresql://tenant_app:app-secret@localhost:5432/tenantvault'
+MIGRATION_DATABASE_URL='postgresql://migration_owner:owner-secret@localhost:5432/tenantvault' npm run migrate
+# API receives the restricted URL only, never owner credentials.
+REDIS_URL=redis://localhost:6379 DEMO_AUTH_ENABLED=true NODE_ENV=production npm start
