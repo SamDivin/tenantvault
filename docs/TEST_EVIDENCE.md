@@ -7,3 +7,6 @@
 - Actual downloaded decision JSON is retained under `/home/user/evidence/2024-q2/coopgov-decision.json`.
 - **31 HTTP smoke checks**, **4 LRU/socket regressions**. Root plus all 30 mounted apps return HTTP 200.
 - Per-repo and shared-root Node advisory snapshots have zero known findings when checked. Root ws was upgraded through a ^8.23.0 override for a newly surfaced socket-client advisory; the actual live MenuFlow transport regression still passes. This is not an independent security certification.
+- Aggregate logs/reports: `/home/user/scripts/q2-2024-final-domain-tests.log`, `q2-2024-builds.log`, `q2-2024-browser-verification.json`, `workbench-http-smoke-2024-q2.json`, `q2-2024-lru-regression.json`.
+
+Docker/Compose, physical devices, real finance/commerce providers, production identity and independent load/security review were not exercised.
