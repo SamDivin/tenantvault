@@ -18,3 +18,13 @@ try {
   ).rows.length;
   if (!exists) {
     const q = await owner.query<any>(
+      "SELECT format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD %L',$1::text,$2::text) AS sql",
+      [role, password],
+    );
+    await owner.exec(q.rows[0].sql);
+  }
+  const check = (
+    await owner.query<any>(
+      "SELECT rolsuper,rolcreatedb,rolcreaterole FROM pg_roles WHERE rolname=$1",
+      [role],
+    )
