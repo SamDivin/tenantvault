@@ -38,3 +38,23 @@ export DATABASE_URL='postgresql://tenant_app:app-secret@localhost:5432/tenantvau
 MIGRATION_DATABASE_URL='postgresql://migration_owner:owner-secret@localhost:5432/tenantvault' npm run migrate
 # API receives the restricted URL only, never owner credentials.
 REDIS_URL=redis://localhost:6379 DEMO_AUTH_ENABLED=true NODE_ENV=production npm start
+```
+
+Credentials must be URL-encoded as needed. The migration command creates a restricted role if missing; existing role passwords/memberships are not silently rotated. Startup checks effective privileges. The API does not perform owner DDL in real PostgreSQL mode. Configure REDIS_NAMESPACE for a dataset epoch if desired; otherwise the connection identity is hashed into a namespace. Cache keys contain no connection password or bearer token. Redis loss falls back to scoped SQL reads; Redis is not the tenant boundary.
+
+## Demo authentication
+
+Seeded password: `demo-progress2023`, or DEMO_PASSWORD before the first identity seed. Changing the variable does not rotate existing database hashes. The selector is a demo identity provider, not registration or SSO.
+
+TenantVault users: sam Kivu OWNER; leo Kivu STAFF; ines Nyungwe OWNER; amara Nyungwe STAFF; eric VIEWER of both stores. Runtime login role is USER; tenant authorization comes from the membership lookup, not that global role string. `X-Tenant-Id` selects a requested context; it never creates membership.
+
+Passwords are scrypt-hashed; opaque one-hour sessions use HttpOnly/SameSite cookies or explicit mobile bearer tokens. Mutation Origin/CSRF-header and role checks apply. Production refuses the demo provider unless DEMO_AUTH_ENABLED=true opts in; that flag is not production readiness.
+
+## Verification
+
+```sh
+npm run typecheck
+npm test
+npm audit --audit-level=moderate
+```
+
