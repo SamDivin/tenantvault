@@ -52,3 +52,21 @@ try {
     }
     if (!denied) throw Error("Owner runtime was not refused");
     console.log("PASS: actual owner/superuser application startup is refused");
+  } finally {
+    if (previous === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previous;
+  }
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    DATABASE_URL: appUrl.toString(),
+    EXPECTED_APP_ROLE: role,
+  };
+  delete env.MIGRATION_DATABASE_URL;
+  const result = spawnSync("npm", ["test"], { stdio: "inherit", env });
+  code = result.status ?? 1;
+} finally {
+  if (createdDb) await admin.query("DROP DATABASE " + name + " WITH (FORCE)");
+  if (createdRole) await admin.query("DROP ROLE " + role);
+  await admin.end();
+}
+process.exitCode = code;
