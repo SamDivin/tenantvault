@@ -8,3 +8,13 @@ if (!url || !appUrl)
   );
 const app = new URL(appUrl),
   role = decodeURIComponent(app.username),
+  password = decodeURIComponent(app.password);
+safeRole(role);
+if (!password) throw Error("Application login requires a password");
+const owner = await openDatabase(url);
+try {
+  const exists = (
+    await owner.query("SELECT 1 FROM pg_roles WHERE rolname=$1", [role])
+  ).rows.length;
+  if (!exists) {
+    const q = await owner.query<any>(
