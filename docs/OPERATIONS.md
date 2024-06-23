@@ -58,3 +58,24 @@ npm test
 npm audit --audit-level=moderate
 ```
 
+Nine integration cases pass on PGlite and the same nine on real PostgreSQL 17.12.
+
+```sh
+ADMIN_DATABASE_URL=postgresql://admin:password@localhost:5432/postgres REDIS_URL=redis://localhost:6379 npm run test:postgres
+```
+
+The test runner creates/drops isolated random databases. It also creates/drops a random restricted LOGIN, bootstraps using the owner and runs all tests as that login with actual Redis. No owner-run-only result is substituted. Requires CREATE ROLE/DATABASE only for disposable test provisioning. Never run destructive tests against production.
+
+Aggregate: **36 backend-specific case executions + 5 pure i18n cases = 41 automated executions**; three production builds; **22 browser checks**, zero JS/CSP errors; **31 HTTP routes**, **4 LRU/socket regressions**. See the aggregate handover for source logs and exact boundaries.
+
+[Architecture](ARCHITECTURE.md) · [Executed evidence](TEST_EVIDENCE.md) · [Advisory snapshot](DEPENDENCY_AUDIT.json) · [History provenance](HISTORY_PROVENANCE.md)
+
+## Boundaries and deployment
+
+RLS protects against omitted filters and unauthorized authenticated tenant selection. It is not protection from a hostile DB owner/superuser, malicious Redis administrator, or a compromised runtime credential that can spoof app.actor_id/app.tenant_id. Actor context is supplied by the trusted authenticated server; a compromised DB login is a separate threat. Business-role writes are checked by the request layer; the DB policies enforce tenant membership/scope, not a full SQL-level owner/staff/viewer permission lattice. Product cache rows are scoped, but Redis itself must remain private/authenticated in production.
+
+No real payments, shipping, tenant onboarding, billing or external commerce integration. Viewer access to both seeded stores is intentional and read-only. Inventory and order/event windows are bounded; no full archive export or realtime push feed is claimed.
+
+Docker/Compose and env examples are supplied, **containers not executed**. Build `web-export/` before packaging. Production identity, reviewed migrations, TLS/secrets, backups/restore, retention, monitoring, independent security/load and physical-device review remain deployment gates as applicable.
+
+**Publication pending authentication:** planned personal owner `SamDivin`, Public `tenantvault`, no organizations. No historical Git graph, remote, PR or Issue was created. Any eventual reconstructed history must remain disclosed as retrospective.
