@@ -196,3 +196,102 @@ export async function createService(injected?: Database) {
               mode: portable
                 ? "PGlite SET LOCAL ROLE preview"
                 : "PostgreSQL restricted login",
+            },
+          };
+        }),
+    },
+    {
+      method: "GET",
+      path: "products/:id",
+      handle: async (c) =>
+        tenant(c, null, async (tx) => {
+          const p = (
+            await tx.query(
+              "SELECT tenant_id,id,name,price_rwf::text,stock,revision FROM products WHERE id=$1",
+              [c.req.params.id],
+            )
+          ).rows[0];
+          if (!p) fail(404, "PRODUCT_NOT_FOUND");
+          return p;
+        }),
+    },
+    {
+      method: "POST",
+      path: "products",
+      handle: async (c) => {
+        const d = z
+          .object({
+            id: z.string().regex(/^[a-z][a-z0-9-]{1,40}$/),
+            name: z.string().trim().min(3).max(120),
+            priceRwf: z.number().int().min(1).max(1000000000),
+            stock: z.number().int().min(0).max(1000000),
+          })
+          .strict()
+          .parse(c.req.body);
+        return tenant(c, "OWNER", async (tx, id) => {
+          await tx.query(
+            "INSERT INTO products(tenant_id,id,name,price_rwf,stock) VALUES($1,$2,$3,$4,$5)",
+            [id, d.id, d.name, d.priceRwf, d.stock],
+          );
+          await event(tx, id, c, "PRODUCT_CREATED", { id: d.id });
+          return { id: d.id };
+        });
+      },
+    },
+    {
+      method: "PATCH",
+      path: "products/:id",
+      handle: async (c) => {
+        const d = z
+          .object({
+            name: z.string().trim().min(3).max(120),
+            priceRwf: z.number().int().min(1).max(1000000000),
+            stock: z.number().int().min(0).max(1000000),
+            expectedRevision: z.number().int().min(1),
+          })
+          .strict()
+          .parse(c.req.body);
+        return tenant(c, "OWNER", async (tx, id) => {
+          const row = (
+            await tx.query(
+              "UPDATE products SET name=$1,price_rwf=$2,stock=$3,revision=revision+1 WHERE id=$4 AND revision=$5 RETURNING id",
+              [
+                d.name,
+                d.priceRwf,
+                d.stock,
+                c.req.params.id,
+                d.expectedRevision,
+              ],
+            )
+          ).rows[0];
+          if (!row) fail(409, "PRODUCT_CHANGED_OR_NOT_FOUND");
+          await event(tx, id, c, "PRODUCT_UPDATED", { id: c.req.params.id });
+          return row;
+        });
+      },
+    },
+    {
+      method: "POST",
+      path: "orders",
+      handle: async (c) => {
+        const d = z
+          .object({
+            key: z.string().uuid(),
+            items: z
+              .array(
+                z
+                  .object({
+                    productId: z.string().max(50),
+                    quantity: z.number().int().min(1).max(100),
+                    expectedRevision: z.number().int().min(1),
+                  })
+                  .strict(),
+              )
+              .min(1)
+              .max(15),
+          })
+          .strict()
+          .parse(c.req.body);
+        if (new Set(d.items.map((i) => i.productId)).size !== d.items.length)
+          fail(400, "DUPLICATE_LINE");
+        return tenant(c, "STAFF", async (tx, id) => {
