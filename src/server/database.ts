@@ -32,3 +32,20 @@ export async function openDatabase(url?: string): Promise<Database> {
     const api = adapt(pool);
     return {
       ...api,
+      transaction: async (fn) => {
+        for (let attempt = 0; ; attempt++) {
+          const client = await pool.connect();
+          try {
+            await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
+            const result = await fn(adapt(client));
+            await client.query("COMMIT");
+            return result;
+          } catch (e) {
+            await client.query("ROLLBACK");
+            if (
+              attempt >= 5 ||
+              !["40001", "40P01"].includes(String((e as any).code))
+            )
+              throw e;
+          } finally {
+            client.release();
