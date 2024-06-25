@@ -97,3 +97,102 @@ export async function createService(injected?: Database) {
       )
         fail(403, "TENANT_ROLE_FORBIDDEN");
       return fn(tx, id, membership.role);
+    });
+  }
+  async function event(
+    tx: Tx,
+    id: string,
+    c: Context,
+    name: string,
+    detail: any,
+  ) {
+    await tx.query("INSERT INTO tenant_events VALUES($1,$2,$3,$4,$5,now())", [
+      id,
+      uid("evt"),
+      c.user.id,
+      name,
+      JSON.stringify(detail),
+    ]);
+  }
+  const routes: Route[] = [
+    {
+      method: "GET",
+      path: "tenants",
+      handle: async (c) =>
+        db.transaction(async (tx) => {
+          await tx.query("SELECT set_config('app.actor_id',$1,true)", [
+            c.user.id,
+          ]);
+          return {
+            tenants: (
+              await tx.query(
+                "SELECT t.*,m.role FROM tenants t JOIN memberships m ON m.tenant_id=t.id ORDER BY t.id",
+              )
+            ).rows,
+            security: {
+              ...security,
+              mode: portable
+                ? "PGlite SET LOCAL ROLE preview"
+                : "PostgreSQL restricted login",
+            },
+            cache: cache.mode,
+          };
+        }),
+    },
+    {
+      method: "GET",
+      path: "workspace",
+      handle: async (c) =>
+        tenant(c, null, async (tx, id, role) => {
+          const version = (
+            await tx.query<any>("SELECT version::text FROM tenant_revisions")
+          ).rows[0]?.version;
+          const key = cache.key(id, version),
+            raw = await cache.get(key);
+          let products: any[] | null = null,
+            hit = false;
+          if (raw)
+            try {
+              const value = JSON.parse(raw);
+              if (
+                value.tenantId === id &&
+                value.version === version &&
+                Array.isArray(value.products) &&
+                value.products.every((p: any) => p.tenant_id === id)
+              ) {
+                products = value.products;
+                hit = true;
+              }
+            } catch {}
+          if (!products) {
+            products = (
+              await tx.query(
+                "SELECT tenant_id,id,name,price_rwf::text,stock,revision FROM products ORDER BY id",
+              )
+            ).rows;
+            await cache.set(
+              key,
+              JSON.stringify({ tenantId: id, version, products }),
+            );
+          }
+          return {
+            tenant: (await tx.query("SELECT * FROM tenants WHERE id=$1", [id]))
+              .rows[0],
+            role,
+            products,
+            orders: (
+              await tx.query(
+                "SELECT tenant_id,id,actor_id,total_rwf::text,created_at FROM orders ORDER BY created_at DESC,id DESC LIMIT 60",
+              )
+            ).rows,
+            events: (
+              await tx.query(
+                "SELECT * FROM tenant_events ORDER BY created_at DESC,id DESC LIMIT 40",
+              )
+            ).rows,
+            cache: { mode: cache.mode, hit, version, key },
+            security: {
+              ...security,
+              mode: portable
+                ? "PGlite SET LOCAL ROLE preview"
+                : "PostgreSQL restricted login",
