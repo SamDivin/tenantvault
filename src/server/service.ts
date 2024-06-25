@@ -1,0 +1,99 @@
+import crypto from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
+import { openDatabase, type Database, type Tx } from "./database.js";
+import { bootstrapDatabase, USERS, safeRole } from "./bootstrap.js";
+import { createCache } from "./cache.js";
+import {
+  runtime,
+  fail,
+  hash,
+  uid,
+  type Route,
+  type Context,
+} from "./runtime.js";
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
+const canonical = (v: any): string =>
+  v === null || typeof v !== "object"
+    ? JSON.stringify(v)
+    : Array.isArray(v)
+      ? "[" + v.map(canonical).join(",") + "]"
+      : "{" +
+        Object.keys(v)
+          .sort()
+          .map((k) => JSON.stringify(k) + ":" + canonical(v[k]))
+          .join(",") +
+        "}";
+export async function createService(injected?: Database) {
+  let owner: Database | null = null,
+    db: Database,
+    portable = false;
+  if (injected || !process.env.DATABASE_URL) {
+    portable = true;
+    owner = injected ?? (await openDatabase());
+    await owner.exec(
+      "DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='tenant_preview_app') THEN CREATE ROLE tenant_preview_app NOLOGIN;END IF;END $$;",
+    );
+    await bootstrapDatabase(owner, "tenant_preview_app");
+    const source = owner;
+    const scoped = <T>(fn: (tx: Tx) => Promise<T>) =>
+      source.transaction(async (tx) => {
+        await tx.exec("SET LOCAL ROLE " + safeRole("tenant_preview_app"));
+        return fn(tx);
+      });
+    db = {
+      query: (sql, p) => scoped((tx) => tx.query(sql, p)),
+      exec: (sql) => scoped((tx) => tx.exec(sql)),
+      transaction: scoped,
+      close: async () => {},
+    };
+  } else db = await openDatabase();
+  const security = (
+    await db.query<any>(
+      "SELECT current_user AS role,session_user AS login,(SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication FROM pg_roles WHERE rolname=current_user) AS elevated,has_schema_privilege(current_user,'public','CREATE') AS schema_create,has_table_privilege(current_user,'products','TRUNCATE') AS can_truncate,has_parameter_privilege(current_user,'session_replication_role','SET') AS can_disable_triggers,pg_has_role(current_user,(SELECT tableowner FROM pg_tables WHERE schemaname='public' AND tablename='products'),'MEMBER') AS owner_member,(SELECT bool_and(relrowsecurity AND relforcerowsecurity) FROM pg_class WHERE oid IN ('products'::regclass,'orders'::regclass,'order_lines'::regclass,'tenant_events'::regclass,'tenant_revisions'::regclass,'memberships'::regclass,'tenants'::regclass)) AS forced_rls",
+    )
+  ).rows[0];
+  if (
+    security.elevated ||
+    security.schema_create ||
+    security.can_truncate ||
+    security.can_disable_triggers ||
+    security.owner_member ||
+    !security.forced_rls
+  ) {
+    await db.close();
+    if (owner) await owner.close();
+    throw Error("TENANT_RUNTIME_ROLE_MUST_BE_RESTRICTED_AND_RLS_FORCED");
+  }
+  const cache = await createCache();
+  async function tenant<T>(
+    c: Context,
+    write: "OWNER" | "STAFF" | null,
+    fn: (tx: Tx, id: string, role: string) => Promise<T>,
+  ) {
+    const id = z
+      .string()
+      .regex(/^[a-z][a-z0-9-]{1,40}$/)
+      .parse(c.req.get("X-Tenant-Id"));
+    return db.transaction(async (tx) => {
+      await tx.query(
+        "SELECT set_config('app.actor_id',$1,true),set_config('app.tenant_id',$2,true)",
+        [c.user.id, id],
+      );
+      const membership = (
+        await tx.query<any>(
+          "SELECT role FROM memberships WHERE tenant_id=$1 AND user_id=$2",
+          [id, c.user.id],
+        )
+      ).rows[0];
+      if (!membership) fail(403, "TENANT_ACCESS_FORBIDDEN");
+      if (
+        (write === "OWNER" && membership.role !== "OWNER") ||
+        (write === "STAFF" && !["OWNER", "STAFF"].includes(membership.role))
+      )
+        fail(403, "TENANT_ROLE_FORBIDDEN");
+      return fn(tx, id, membership.role);
