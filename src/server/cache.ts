@@ -28,3 +28,18 @@ export async function createCache() {
       namespace +
       "tenant:" +
       encodeURIComponent(tenant) +
+      ":catalog:" +
+      version,
+    async get(key: string) {
+      try {
+        return redis ? await redis.get(key) : (memory.get(key) ?? null);
+      } catch {
+        return null;
+      }
+    },
+    async set(key: string, value: string) {
+      if (redis) await redis.set(key, value, { EX: 60 }).catch(() => {});
+      else {
+        if (memory.size > 1000) memory.clear();
+        memory.set(key, value);
+      }
