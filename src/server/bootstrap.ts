@@ -67,3 +67,26 @@ export async function bootstrapDatabase(owner: Database, role: string) {
       ["kivu", "basket", "Agaseke woven basket", 18000, 12],
       ["kivu", "linen", "Natural linen throw", 32000, 8],
       ["kivu", "cup", "Stoneware cup", 6500, 20],
+      ["nyungwe", "basket", "Forest market basket", 27000, 6],
+      ["nyungwe", "linen", "Indigo cotton throw", 46000, 4],
+      ["nyungwe", "lamp", "Woven shade lamp", 58000, 3],
+    ])
+      await tx.query(
+        "INSERT INTO products(tenant_id,id,name,price_rwf,stock) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+        row,
+      );
+    for (const table of [
+      "tenants",
+      "memberships",
+      "tenant_revisions",
+      "products",
+      "orders",
+      "order_lines",
+      "tenant_events",
+    ])
+      await tx.exec("ALTER TABLE " + table + " FORCE ROW LEVEL SECURITY");
+    await tx.exec(
+      `REVOKE CREATE ON SCHEMA public FROM PUBLIC;REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ${q};REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM ${q};GRANT USAGE ON SCHEMA public TO ${q};GRANT SELECT ON demo_users TO ${q};GRANT SELECT,INSERT,DELETE ON auth_sessions TO ${q};GRANT SELECT ON tenants,memberships TO ${q};GRANT SELECT,INSERT,UPDATE ON products TO ${q};GRANT SELECT,UPDATE ON tenant_revisions TO ${q};GRANT SELECT,INSERT ON orders,order_lines,tenant_events TO ${q};`,
+    );
+  });
+}
