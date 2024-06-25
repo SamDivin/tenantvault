@@ -44,3 +44,26 @@ export async function bootstrapDatabase(owner: Database, role: string) {
     ]) {
       await tx.query(
         "INSERT INTO tenants VALUES($1,$2) ON CONFLICT DO NOTHING",
+        [id, name],
+      );
+      await tx.query(
+        "INSERT INTO tenant_revisions(tenant_id) VALUES($1) ON CONFLICT DO NOTHING",
+        [id],
+      );
+    }
+    for (const row of [
+      ["kivu", "sam", "OWNER"],
+      ["kivu", "leo", "STAFF"],
+      ["kivu", "eric", "VIEWER"],
+      ["nyungwe", "ines", "OWNER"],
+      ["nyungwe", "amara", "STAFF"],
+      ["nyungwe", "eric", "VIEWER"],
+    ])
+      await tx.query(
+        "INSERT INTO memberships VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+        row,
+      );
+    for (const row of [
+      ["kivu", "basket", "Agaseke woven basket", 18000, 12],
+      ["kivu", "linen", "Natural linen throw", 32000, 8],
+      ["kivu", "cup", "Stoneware cup", 6500, 20],
