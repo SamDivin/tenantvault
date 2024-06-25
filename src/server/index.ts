@@ -7,3 +7,7 @@ host.use("/apps/tenantvault", service.app);
 const server = host.listen(Number(process.env.PORT ?? 4030), "0.0.0.0", () =>
   console.log("tenantvault listening"),
 );
+process.once("SIGTERM", () => {
+  server.close();
+  void service.dispose();
+});
