@@ -21,3 +21,26 @@ export async function bootstrapDatabase(owner: Database, role: string) {
   await owner.transaction(async (tx) => {
     await tx.exec(
       fs.readFileSync(
+        path.resolve(
+          path.dirname(fileURLToPath(import.meta.url)),
+          "../../db/schema.sql",
+        ),
+        "utf8",
+      ),
+    );
+    for (const table of [
+      "tenants",
+      "memberships",
+      "tenant_revisions",
+      "products",
+      "orders",
+      "order_lines",
+      "tenant_events",
+    ])
+      await tx.exec("ALTER TABLE " + table + " NO FORCE ROW LEVEL SECURITY");
+    for (const [id, name] of [
+      ["kivu", "Kivu Home Store"],
+      ["nyungwe", "Nyungwe Living"],
+    ]) {
+      await tx.query(
+        "INSERT INTO tenants VALUES($1,$2) ON CONFLICT DO NOTHING",
