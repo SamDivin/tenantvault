@@ -43,3 +43,19 @@ export async function createCache() {
         if (memory.size > 1000) memory.clear();
         memory.set(key, value);
       }
+    },
+    async clear() {
+      if (redis) {
+        for await (const keys of redis.scanIterator({
+          MATCH: namespace + "*",
+          COUNT: 100,
+        }))
+          if (keys.length) await redis.del(keys);
+      } else memory.clear();
+    },
+    async close() {
+      if (redis?.isOpen) await redis.close();
+      memory.clear();
+    },
+  };
+}
