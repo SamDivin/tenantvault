@@ -78,3 +78,83 @@ it("fails closed with no context and blocks omitted-WHERE reads, updates and for
   expect(rows.rows.every((p) => p.tenant_id === "kivu")).toBe(true);
   expect(
     (await scoped("sam", "nyungwe", (tx) => tx.query("SELECT * FROM products")))
+      .rows,
+  ).toHaveLength(0);
+  await expect(
+    scoped("sam", "kivu", (tx) =>
+      tx.query(
+        "INSERT INTO products(tenant_id,id,name,price_rwf,stock) VALUES('nyungwe','evil','Cross tenant write',1,1)",
+      ),
+    ),
+  ).rejects.toThrow(/row-level security/);
+  expect(
+    (
+      await scoped("sam", "kivu", (tx) =>
+        tx.query(
+          "UPDATE products SET stock=999 WHERE tenant_id='nyungwe' RETURNING id",
+        ),
+      )
+    ).rows,
+  ).toHaveLength(0);
+  await expect(
+    scoped("sam", "kivu", (tx) =>
+      tx.query("UPDATE products SET tenant_id='nyungwe' WHERE id='cup'"),
+    ),
+  ).rejects.toThrow();
+});
+it("valid Store A credentials cannot select or mutate Store B even with forged tenant/body identifiers", async () => {
+  expect((await get("workspace", "sam", "nyungwe")).status).toBe(403);
+  expect((await get("products/lamp")).status).toBe(404);
+  expect(
+    (
+      await write("products", {
+        id: "evil",
+        name: "Cross store item",
+        priceRwf: 1,
+        stock: 1,
+        tenantId: "nyungwe",
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await write(
+        "products",
+        { id: "evil", name: "Cross store item", priceRwf: 1, stock: 1 },
+        "sam",
+        "nyungwe",
+      )
+    ).status,
+  ).toBe(403);
+  const tenants = (await get("tenants")).body.tenants;
+  expect(tenants.map((t: any) => t.id)).toEqual(["kivu"]);
+});
+it("same IDs do not collide; cache keys contain tenant and version and never replay the other store", async () => {
+  const a = (await get("workspace")).body,
+    b = (await get("workspace", "ines", "nyungwe")).body;
+  expect(a.products.find((p: any) => p.id === "basket").price_rwf).toBe(
+    "18000",
+  );
+  expect(b.products.find((p: any) => p.id === "basket").price_rwf).toBe(
+    "27000",
+  );
+  expect(a.cache.key).not.toBe(b.cache.key);
+  await s.cache.set(
+    a.cache.key,
+    JSON.stringify({
+      tenantId: "nyungwe",
+      version: a.cache.version,
+      products: b.products,
+    }),
+  );
+  const again = (await get("workspace")).body;
+  expect(again.products.every((p: any) => p.tenant_id === "kivu")).toBe(true);
+  expect(again.products.find((p: any) => p.id === "basket").price_rwf).toBe(
+    "18000",
+  );
+  expect((await get("workspace")).body.cache.hit).toBe(true);
+  if (process.env.REDIS_URL) expect(again.cache.mode).toContain("Redis");
+});
+it("tenant-bound idempotent orders price from SQL, decrement only local stock and isolate evidence/foreign keys", async () => {
+  const body = {
+    key: key(),
