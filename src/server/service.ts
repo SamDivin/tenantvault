@@ -295,3 +295,102 @@ export async function createService(injected?: Database) {
         if (new Set(d.items.map((i) => i.productId)).size !== d.items.length)
           fail(400, "DUPLICATE_LINE");
         return tenant(c, "STAFF", async (tx, id) => {
+          await tx.query("SELECT tenant_id FROM tenant_revisions FOR UPDATE");
+          const digest = hash(canonical(d.items)),
+            old = (
+              await tx.query<any>(
+                "SELECT id,digest,total_rwf::text FROM orders WHERE actor_id=$1 AND key=$2",
+                [c.user.id, d.key],
+              )
+            ).rows[0];
+          if (old) {
+            if (old.digest !== digest)
+              fail(422, "IDEMPOTENCY_PAYLOAD_MISMATCH");
+            return { id: old.id, totalRwf: old.total_rwf };
+          }
+          let total = 0n;
+          const lines: any[] = [];
+          for (const item of [...d.items].sort((a, b) =>
+            a.productId.localeCompare(b.productId),
+          )) {
+            const p = (
+              await tx.query<any>(
+                "SELECT * FROM products WHERE id=$1 FOR UPDATE",
+                [item.productId],
+              )
+            ).rows[0];
+            if (!p) fail(404, "PRODUCT_NOT_FOUND");
+            if (p.revision !== item.expectedRevision)
+              fail(409, "PRODUCT_CHANGED");
+            if (p.stock < item.quantity) fail(409, "INSUFFICIENT_STOCK");
+            total += BigInt(p.price_rwf) * BigInt(item.quantity);
+            lines.push({ ...p, quantity: item.quantity });
+          }
+          const orderId = uid("order");
+          await tx.query(
+            "INSERT INTO orders(tenant_id,id,actor_id,key,digest,total_rwf) VALUES($1,$2,$3,$4,$5,$6)",
+            [id, orderId, c.user.id, d.key, digest, String(total)],
+          );
+          for (const l of lines) {
+            await tx.query(
+              "INSERT INTO order_lines VALUES($1,$2,$3,$4,$5,$6)",
+              [id, orderId, l.id, l.name, l.quantity, l.price_rwf],
+            );
+            await tx.query(
+              "UPDATE products SET stock=stock-$1,revision=revision+1 WHERE id=$2",
+              [l.quantity, l.id],
+            );
+          }
+          await event(tx, id, c, "ORDER_RECORDED", {
+            id: orderId,
+            totalRwf: String(total),
+          });
+          return { id: orderId, totalRwf: String(total) };
+        });
+      },
+    },
+    {
+      method: "GET",
+      path: "orders/:id",
+      handle: async (c) =>
+        tenant(c, null, async (tx) => {
+          const order = (
+            await tx.query(
+              "SELECT tenant_id,id,actor_id,total_rwf::text,created_at FROM orders WHERE id=$1",
+              [c.req.params.id],
+            )
+          ).rows[0];
+          if (!order) fail(404, "ORDER_NOT_FOUND");
+          return {
+            ...order,
+            lines: (
+              await tx.query(
+                "SELECT tenant_id,product_id,name,quantity,unit_rwf::text FROM order_lines WHERE order_id=$1",
+                [c.req.params.id],
+              )
+            ).rows,
+          };
+        }),
+    },
+  ];
+  const api = await runtime({
+    db,
+    root: ROOT,
+    slug: "tenantvault",
+    users: USERS,
+    routes,
+    bootstrap: false,
+  });
+  return {
+    ...api,
+    db,
+    cache,
+    security,
+    tenant,
+    dispose: async () => {
+      await cache.close();
+      await api.dispose();
+      if (owner) await owner.close();
+    },
+  };
+}
