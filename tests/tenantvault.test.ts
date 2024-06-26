@@ -238,3 +238,84 @@ it("member context resets after success and rollback and multi-tenant viewer rem
     }),
   ).rejects.toThrow(/ROLLBACK_TEST/);
   expect((await s.db.query("SELECT * FROM products")).rows).toHaveLength(0);
+  const a = (await get("workspace", "eric", "kivu")).body,
+    b = (await get("workspace", "eric", "nyungwe")).body;
+  expect(a.products.every((p: any) => p.tenant_id === "kivu")).toBe(true);
+  expect(b.products.every((p: any) => p.tenant_id === "nyungwe")).toBe(true);
+  expect(
+    (
+      await write(
+        "orders",
+        {
+          key: key(),
+          items: [{ productId: "basket", quantity: 1, expectedRevision: 1 }],
+        },
+        "eric",
+      )
+    ).status,
+  ).toBe(403);
+  expect(
+    (
+      await write(
+        "products",
+        { id: "new", name: "Staff cannot create", priceRwf: 1, stock: 1 },
+        "leo",
+      )
+    ).status,
+  ).toBe(403);
+});
+it("stock races reject overselling, strict input rejects spoofed prices, unauthenticated requests fail", async () => {
+  const p = (await get("workspace")).body.products.find(
+      (p: any) => p.id === "cup",
+    ),
+    body = {
+      items: [{ productId: "cup", quantity: 15, expectedRevision: p.revision }],
+    };
+  const r = await Promise.all([
+    write("orders", { ...body, key: key() }, "sam"),
+    write("orders", { ...body, key: key() }, "leo"),
+  ]);
+  expect(r.map((x) => x.status).sort()).toEqual([201, 409]);
+  expect(
+    (await get("workspace")).body.products.find((p: any) => p.id === "cup")
+      .stock,
+  ).toBe(5);
+  expect(
+    (await write("orders", { ...body, key: key(), totalRwf: 1 })).status,
+  ).toBe(400);
+  expect(
+    (
+      await request(host)
+        .get(base + "/workspace")
+        .set("X-Tenant-Id", "kivu")
+    ).status,
+  ).toBe(401);
+});
+
+it("interleaved success/forbidden requests through the same pool never leak tenant context or cached rows", async () => {
+  const requests = Array.from({ length: 36 }, (_, i) =>
+    i % 3 === 0
+      ? get("workspace", "sam", "kivu")
+      : i % 3 === 1
+        ? get("workspace", "ines", "nyungwe")
+        : get("workspace", "sam", "nyungwe"),
+  );
+  const replies = await Promise.all(requests);
+  for (let i = 0; i < replies.length; i++) {
+    const r = replies[i];
+    if (i % 3 === 2) {
+      expect(r.status).toBe(403);
+      expect(r.body.products).toBeUndefined();
+    } else {
+      expect(r.status).toBe(200);
+      const tenant = i % 3 === 0 ? "kivu" : "nyungwe";
+      expect(r.body.products.every((p: any) => p.tenant_id === tenant)).toBe(
+        true,
+      );
+      expect(r.body.orders.every((p: any) => p.tenant_id === tenant)).toBe(
+        true,
+      );
+    }
+  }
+  expect((await s.db.query("SELECT * FROM products")).rows).toHaveLength(0);
+});
