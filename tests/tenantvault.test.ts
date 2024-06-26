@@ -158,3 +158,83 @@ it("same IDs do not collide; cache keys contain tenant and version and never rep
 it("tenant-bound idempotent orders price from SQL, decrement only local stock and isolate evidence/foreign keys", async () => {
   const body = {
     key: key(),
+    items: [{ productId: "basket", quantity: 2, expectedRevision: 1 }],
+  };
+  const responses = await Promise.all([
+    write("orders", body, "leo"),
+    write("orders", body, "leo"),
+  ]);
+  expect(responses.map((r) => r.status)).toEqual([201, 201]);
+  expect(responses[0].body).toEqual(responses[1].body);
+  orderA = responses[0].body.id;
+  expect(responses[0].body.totalRwf).toBe("36000");
+  const a = (await get("workspace")).body,
+    b = (await get("workspace", "ines", "nyungwe")).body;
+  expect(a.products.find((p: any) => p.id === "basket").stock).toBe(10);
+  expect(b.products.find((p: any) => p.id === "basket").stock).toBe(6);
+  expect(a.orders).toHaveLength(1);
+  expect(b.orders).toHaveLength(0);
+  expect(b.events).toHaveLength(0);
+  expect((await get("orders/" + orderA, "ines", "nyungwe")).status).toBe(404);
+  expect(
+    (
+      await write(
+        "orders",
+        { ...body, items: [{ ...body.items[0], quantity: 3 }] },
+        "leo",
+      )
+    ).status,
+  ).toBe(422);
+  await expect(
+    scoped("ines", "nyungwe", (tx) =>
+      tx.query("INSERT INTO order_lines VALUES($1,$2,$3,$4,$5,$6)", [
+        "nyungwe",
+        orderA,
+        "basket",
+        "FK bypass",
+        1,
+        1,
+      ]),
+    ),
+  ).rejects.toThrow();
+});
+it("product edits advance tenant revision so old cached catalogs are not served; concurrent stale CAS loses cleanly", async () => {
+  const a = (await get("workspace")).body,
+    p = a.products.find((p: any) => p.id === "linen"),
+    body = {
+      name: p.name,
+      priceRwf: 33000,
+      stock: p.stock,
+      expectedRevision: p.revision,
+    };
+  const r = await Promise.all([
+    write("products/linen", body, "sam", "kivu", "patch"),
+    write("products/linen", body, "sam", "kivu", "patch"),
+  ]);
+  expect(r.map((x) => x.status).sort()).toEqual([200, 409]);
+  const next = (await get("workspace")).body;
+  expect(next.cache.key).not.toBe(a.cache.key);
+  expect(next.products.find((p: any) => p.id === "linen").price_rwf).toBe(
+    "33000",
+  );
+  expect(
+    (await get("workspace", "ines", "nyungwe")).body.products.find(
+      (p: any) => p.id === "linen",
+    ).price_rwf,
+  ).toBe("46000");
+});
+it("member context resets after success and rollback and multi-tenant viewer remains read-only", async () => {
+  expect(
+    (
+      await s.db.query(
+        "SELECT current_setting('app.actor_id',true) AS actor,current_setting('app.tenant_id',true) AS tenant",
+      )
+    ).rows[0],
+  ).toMatchObject({ actor: "", tenant: "" });
+  await expect(
+    scoped("sam", "kivu", async (tx) => {
+      await tx.query("SELECT 1");
+      throw Error("ROLLBACK_TEST");
+    }),
+  ).rejects.toThrow(/ROLLBACK_TEST/);
+  expect((await s.db.query("SELECT * FROM products")).rows).toHaveLength(0);
