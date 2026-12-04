@@ -1,6 +1,6 @@
 # TenantVault
 
-> **Current repository status:** Public personal repository [SamDivin/tenantvault](https://github.com/SamDivin/tenantvault). [Publication and timeline provenance](docs/PUBLICATION.md). Earlier pending-publication notes below are retained local-handover snapshots, superseded by this record.
+**Repository:** [tenantvault](https://github.com/SamDivin/tenantvault) · **Public** · [Publication & timeline provenance](docs/PUBLICATION.md)
 
 **Tenant isolation that survives a forgotten SQL filter.**
 
@@ -78,5 +78,3 @@ RLS protects ordinary authenticated request scope and missing filters. It does *
 ## Project context
 
 Part of my systems-engineering portfolio, built around the Engineering Progression curriculum. The 2024-06 label is a retrospective curriculum position, not a claim of contemporaneous development. [History provenance](docs/HISTORY_PROVENANCE.md).
-
-**Repository status:** verified local implementation; planned public repository under personal account `SamDivin`. Published under the personal account; see [publication record](docs/PUBLICATION.md). No CI success badge, user adoption, production uptime or external-provider certification is claimed. Deployment gates and unexecuted checks are documented in the linked operations guide.
